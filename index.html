@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>GeoField Survey</title>
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script type="module" crossorigin src="./assets/index-naDMGZgk.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CHp4JFBK.css">
+  </head>
+  <body>
+    <div id="app">
+      <div id="map"></div>
+
+      <!-- Header -->
+      <header class="top-header glass-panel">
+        <div class="logo">
+          <i data-lucide="map-pinned"></i>
+          <h1>GeoField</h1>
+        </div>
+        <div class="header-actions">
+          <button id="btn-export" class="icon-btn" title="Export to GPKG"><i data-lucide="download"></i></button>
+          <button id="btn-list" class="icon-btn" title="Feature List"><i data-lucide="list"></i></button>
+        </div>
+      </header>
+
+      <!-- Map Overlay Controls -->
+      <div class="map-controls glass-panel">
+        <button id="btn-zoom-in" class="icon-btn"><i data-lucide="plus"></i></button>
+        <button id="btn-zoom-out" class="icon-btn"><i data-lucide="minus"></i></button>
+        <div class="divider"></div>
+        <button id="btn-locate" class="icon-btn highlight"><i data-lucide="navigation"></i></button>
+        <button id="btn-layers" class="icon-btn"><i data-lucide="layers"></i></button>
+      </div>
+
+      <!-- Add Feature FAB -->
+      <button id="btn-add-feature" class="fab">
+        <i data-lucide="plus"></i>
+      </button>
+
+      <!-- Crosshair for adding points center-screen -->
+      <div id="crosshair" class="hidden">
+        <i data-lucide="crosshair"></i>
+      </div>
+      
+      <div id="add-mode-toolbar" class="glass-panel bottom-toolbar hidden">
+        <span>Drag map to position</span>
+        <button id="btn-confirm-position" class="btn-primary">Confirm</button>
+        <button id="btn-cancel-position" class="btn-cancel icon-btn"><i data-lucide="x"></i></button>
+      </div>
+
+      <!-- Bottom Sheet Form -->
+      <div id="feature-sheet" class="bottom-sheet bottom-sheet-hidden">
+        <div class="sheet-overlay" id="form-overlay"></div>
+        <div class="sheet-content glass-panel-thick">
+          <div class="sheet-handle"></div>
+          <h2 id="sheet-title">New Feature</h2>
+          <form id="feature-form">
+            <input type="hidden" id="feature-id" />
+            <input type="hidden" id="feature-lat" />
+            <input type="hidden" id="feature-lng" />
+            
+            <div class="form-group">
+              <label for="f-title">Feature Title</label>
+              <input type="text" id="f-title" placeholder="e.g., Damaged Pipe" required />
+            </div>
+
+            <div class="form-group">
+              <label for="f-category">Category</label>
+              <select id="f-category">
+                <option value="infrastructure">Infrastructure</option>
+                <option value="environmental">Environmental</option>
+                <option value="hazard">Hazard</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+
+            <div class="form-group" style="display: flex; gap: 12px;">
+              <div style="flex: 1;">
+                <label for="f-elevation">Elevation</label>
+                <input type="text" id="f-elevation" readonly placeholder="Fetching..." style="background: rgba(0,0,0,0.5);" />
+              </div>
+              <div style="flex: 1;">
+                <label for="f-landcover">Land Cover</label>
+                <input type="text" id="f-landcover" readonly placeholder="Fetching..." style="background: rgba(0,0,0,0.5);" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="f-desc">Description</label>
+              <textarea id="f-desc" rows="3" placeholder="Additional details..."></textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="f-photo" class="btn-outline" style="display:inline-flex; align-items:center; justify-content:center; width: 100%; cursor: pointer; padding: 10px;">
+                <i data-lucide="camera" style="margin-right: 8px;"></i> Take / Upload Photo
+              </label>
+              <input type="file" id="f-photo" accept="image/*" capture="environment" style="display: none;" />
+              <div id="photo-preview-container" class="hidden" style="margin-top: 12px;">
+                 <img id="photo-preview" src="" alt="Preview" style="width: 100%; border-radius: 8px; max-height: 200px; object-fit: cover; display: block;" />
+                 <button type="button" id="btn-remove-photo" class="btn-cancel" style="margin-top: 8px; width: 100%;">Remove Photo</button>
+              </div>
+            </div>
+            
+            <div class="form-actions">
+              <button type="button" id="btn-cancel-form" class="btn-outline">Cancel</button>
+              <button type="submit" class="btn-primary">Save Feature</button>
+            </div>
+          </form>
+        </div>
+      </div>
+      
+      <!-- Feature Details Sheet -->
+      <div id="details-sheet" class="bottom-sheet bottom-sheet-hidden">
+        <div class="sheet-overlay" id="details-overlay"></div>
+        <div class="sheet-content glass-panel-thick">
+            <div class="sheet-handle"></div>
+            <div class="details-header">
+                <div class="details-title-row">
+                    <div class="category-icon" id="d-icon"><i data-lucide="map-pin"></i></div>
+                    <h2 id="d-title">Title</h2>
+                </div>
+                <button id="btn-close-details" class="icon-btn"><i data-lucide="x"></i></button>
+            </div>
+            <div class="details-body">
+                <div class="badge" id="d-category-badge">Category</div>
+                <p class="d-meta">Added on: <span id="d-date"></span></p>
+                <p class="d-meta">Location: <span id="d-coords"></span></p>
+                <p class="d-meta">Elevation: <span id="d-elevation"></span></p>
+                <p class="d-meta">Land Cover: <span id="d-landcover"></span></p>
+                <img id="d-photo" src="" alt="Feature Photo" style="width: 100%; border-radius: 8px; margin-top: 12px; display: none; max-height: 200px; object-fit: cover;" />
+                <p id="d-desc" class="d-description"></p>
+            </div>
+            <div class="details-actions">
+                <button id="btn-edit-feature" class="btn-outline">Edit</button>
+                <button id="btn-delete-feature" class="btn-danger">Delete</button>
+            </div>
+        </div>
+      </div>
+
+      <!-- Notification Toast -->
+      <div id="toast" class="toast hidden">
+        <i data-lucide="check-circle" id="toast-icon"></i>
+        <span id="toast-msg"></span>
+      </div>
+    </div>
+    <!-- JSZip for Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  </body>
+</html>
